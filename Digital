@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Muskan Mobile - Lite Dashboard</title>
+<style>
+  :root{
+    --bg:#f7f7f9; --card:#fff; --muted:#6b7280; --accent:#6b21a8;
+    --sidebar:#ffffff; --border:#e6e6ea;
+  }
+  html,body{height:100%; margin:0; font-family:Inter, system-ui, Arial; background:var(--bg); color:#111;}
+  /* App shell */
+  .app{display:flex; min-height:100vh;}
+  /* Sidebar */
+  .sidebar{width:290px; background:var(--sidebar); border-right:1px solid var(--border); padding:18px; box-sizing:border-box;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;}
+  .brand .logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#3b82f6);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  nav{margin-top:18px;}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:var(--muted);cursor:pointer;}
+  .nav-item.active{background:#111827;color:#fff}
+  .nav-item:hover{background:#f1f1f6}
+  .nav-icon{width:22px;text-align:center}
+  /* Main */
+  .main{flex:1;padding:18px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .hamb{display:none;padding:8px;border-radius:8px;background:white;border:1px solid var(--border);cursor:pointer}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,0.02)}
+  .card h3{margin:0;font-size:13px;color:var(--muted)}
+  .card p{margin:6px 0 0;font-size:20px;font-weight:700}
+  /* list area */
+  .list-area{margin-top:16px;background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--border)}
+  .list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;text-align:left;border-bottom:1px solid #f1f1f6;font-size:14px}
+  .actions{display:flex;gap:8px}
+  /* modal form */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{width:100%;max-width:520px;background:var(--card);padding:16px;border-radius:12px;border:1px solid var(--border)}
+  .form-row{display:flex;gap:8px;margin-bottom:8px}
+  .form-row input, .form-row select, textarea{flex:1;padding:8px;border:1px solid #e6e6ea;border-radius:8px}
+  /* responsive */
+  @media (max-width:880px){
+    .sidebar{position:fixed;left:-320px;top:0;height:100vh;z-index:60;transition:left .22s}
+    .sidebar.open{left:0}
+    .hamb{display:inline-block}
+    .main{padding:12px}
+  }
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#f3f3fb;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <div>Muskan Mobile</div>
+        <div class="small muted">Ravi Bhavan, Raipur</div>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <div class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span> Dashboard</div>
+      <div class="nav-item" data-view="customers"><span class="nav-icon">👥</span> Customers</div>
+      <div class="nav-item" data-view="jobs"><span class="nav-icon">📋</span> Jobs/Tasks</div>
+      <div class="nav-item" data-view="parts"><span class="nav-icon">📦</span> Parts Inventory</div>
+      <div class="nav-item" data-view="ledger"><span class="nav-icon">📒</span> Ledger</div>
+    </nav>
+
+    <div style="margin-top:18px;color:var(--muted);font-size:13px">Simple app — data stored locally in this browser</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="hamb" id="hamb">☰</button>
+        <h2 style="margin:0">Dashboard</h2>
+      </div>
+      <div class="small muted">Muskan Mobile Parts</div>
+    </div>
+
+    <!-- Dashboard view -->
+    <section id="view-dashboard" class="view">
+      <div class="cards">
+        <div class="card">
+          <h3>Customers</h3>
+          <p id="stat-customers">0</p>
+        </div>
+        <div class="card">
+          <h3>Open Jobs</h3>
+          <p id="stat-jobs">0</p>
+        </div>
+        <div class="card">
+          <h3>Parts In Stock</h3>
+          <p id="stat-parts">0</p>
+        </div>
+        <div class="card">
+          <h3>Balance (Ledger)</h3>
+          <p id="stat-ledger">₹0</p>
+        </div>
+      </div>
+
+      <div class="list-area">
+        <div class="list-head">
+          <strong>Recent Jobs</strong>
+          <button class="btn" data-open="jobs">New Job</button>
+        </div>
+        <div id="recent-jobs-container">
+          <table id="recent-jobs"><thead><tr><th>Job</th><th>Customer</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Customers view -->
+    <section id="view-customers" class="view" style="display:none">
+      <div class="list-area">
+        <div class="list-head">
+          <strong>Customers</strong>
+          <div>
+            <button class="btn" data-open="customers">Add Customer</button>
+          </div>
+        </div>
+        <div>
+          <table id="customers-table">
+            <thead><tr><th>Name</th><th>Phone</th><th>Notes</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jobs view -->
+    <section id="view-jobs" class="view" style="display:none">
+      <div class="list-area">
+        <div class="list-head">
+          <strong>Jobs / Tasks</strong>
+          <div>
+            <button class="btn" data-open="jobs">New Job</button>
+          </div>
+        </div>
+        <div>
+          <table id="jobs-table">
+            <thead><tr><th>Title</th><th>Customer</th><th>Part</th><th>Status</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parts view -->
+    <section id="view-parts" class="view" style="display:none">
+      <div class="list-area">
+        <div class="list-head">
+          <strong>Parts Inventory</strong>
+          <div>
+            <button class="btn" data-open="parts">Add Part</button>
+          </div>
+        </div>
+        <div>
+          <table id="parts-table">
+            <thead><tr><th>Part</th><th>Model</th><th>Qty</th><th>Price</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ledger view -->
+    <section id="view-ledger" class="view" style="display:none">
+      <div class="list-area">
+        <div class="list-head">
+          <strong>Ledger</strong>
+          <div>
+            <button class="btn" data-open="ledger">Add Entry</button>
+            <button class="btn ghost" id="export-ledger">Export CSV</button>
+          </div>
+        </div>
+        <div>
+          <table id="ledger-table">
+            <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Note</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal (single modal used for different forms) -->
+<div class="modal-back" id="modalBack">
+  <div class="modal" id="modal">
+    <h3 id="modal-title">Form</h3>
+    <div id="modal-body">
+      <!-- dynamic form inserted here -->
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn ghost" id="modal-cancel">Cancel</button>
+      <button class="btn" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Simple client-only app using localStorage. Keepable & editable. */
+const STORAGE_KEY = 'muskan_lite_v1';
+const defaultState = {customers:[], parts:[], jobs:[], ledger:[]};
+function loadState(){ try{ const t=localStorage.getItem(STORAGE_KEY); return t?JSON.parse(t):structuredClone(defaultState);}catch(e){return structuredClone(defaultState)}}
+function saveState(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)) }
+let state = loadState();
+
+/* UI helpers */
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(it=>it.addEventListener('click', e=>{
+  navItems.forEach(x=>x.classList.remove('active'));
+  it.classList.add('active');
+  const view = it.dataset.view;
+  showView(view);
+  if(window.innerWidth <= 880) toggleSidebar(false);
+}));
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(s=>s.style.display='none');
+  document.getElementById('view-'+v).style.display='block';
+  document.querySelector('h2').textContent = v.charAt(0).toUpperCase()+v.slice(1);
+  renderAll();
+}
+
+function toggleSidebar(force){
+  const sb = document.getElementById('sidebar');
+  if(force===true) sb.classList.add('open');
+  else if(force===false) sb.classList.remove('open');
+  else sb.classList.toggle('open');
+}
+document.getElementById('hamb').addEventListener('click',()=>toggleSidebar());
+
+/* Modal logic */
+const modalBack = document.getElementById('modalBack');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const modalSave = document.getElementById('modal-save');
+const modalCancel = document.getElementById('modal-cancel');
+
+function openModal(title, htmlContent, onSave){
+  modalTitle.textContent = title;
+  modalBody.innerHTML = htmlContent;
+  modalBack.style.display = 'flex';
+  modalSave.onclick = ()=>{ if(onSave()) { modalBack.style.display='none'; renderAll(); saveState(state);} };
+  modalCancel.onclick = ()=>{ modalBack.style.display='none'; };
+}
+
+document.querySelectorAll('[data-open]').forEach(btn=>{
+  btn.addEventListener('click', ()=> {
+    const what = btn.getAttribute('data-open');
+    if(what==='customers') openCustomerForm();
+    if(what==='parts') openPartForm();
+    if(what==='jobs') openJobForm();
+    if(what==='ledger') openLedgerForm();
+  })
+});
+
+/* CRUD: Customers */
+function openCustomerForm(editId){
+  const c = editId ? state.customers.find(x=>x.id===editId) : {name:'', phone:'', notes:''};
+  openModal(editId?'Edit Customer':'Add Customer', `
+    <div><label class="small">Name</label><div><input id="f-name" value="${escapeHtml(c.name)}"></div></div>
+    <div class="form-row"><div><label class="small">Phone</label><input id="f-phone" value="${escapeHtml(c.phone)}"></div></div>
+    <div><label class="small">Notes</label><div><textarea id="f-notes">${escapeHtml(c.notes)}</textarea></div></div>
+  `, ()=>{
+    const name = document.getElementById('f-name').value.trim();
+    if(!name){ alert('Name required'); return false;}
+    if(editId){
+      const idx = state.customers.findIndex(x=>x.id===editId);
+      state.customers[idx] = {...state.customers[idx], name, phone:document.getElementById('f-phone').value, notes:document.getElementById('f-notes').value};
+    } else {
+      state.customers.push({id: 'c'+Date.now(), name, phone:document.getElementById('f-phone').value, notes:document.getElementById('f-notes').value});
+    }
+    saveState(state);
+    return true;
+  });
+}
+
+function renderCustomers(){
+  const tbody = document.querySelector('#customers-table tbody'); tbody.innerHTML='';
+  state.customers.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone)}</td><td>${escapeHtml(c.notes||'')}</td>
+      <td class="actions">
+        <button class="btn ghost" data-edit="${c.id}">Edit</button>
+        <button class="btn" data-del="${c.id}">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', e=>openCustomerForm(b.dataset.edit)));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    if(confirm('Delete this customer?')){ state.customers = state.customers.filter(x=>x.id!==b.dataset.del); saveState(state); renderAll(); }
+  }));
+}
+
+/* Parts */
+function openPartForm(editId){
+  const p = editId ? state.parts.find(x=>x.id===editId) : {name:'', model:'', qty:1, price:0};
+  openModal(editId?'Edit Part':'Add Part', `
+    <div><label class="small">Part Name</label><div><input id="f-name" value="${escapeHtml(p.name)}"></div></div>
+    <div class="form-row"><div><label class="small">Model</label><input id="f-model" value="${escapeHtml(p.model)}"></div>
+      <div><label class="small">Qty</label><input id="f-qty" type="number" min="0" value="${p.qty}"></div></div>
+    <div><label class="small">Price (₹)</label><div><input id="f-price" type="number" min="0" value="${p.price}"></div></div>
+  `, ()=>{
+    const name = document.getElementById('f-name').value.trim();
+    if(!name){ alert('Name required'); return false;}
+    const model = document.getElementById('f-model').value;
+    const qty = parseInt(document.getElementById('f-qty').value)||0;
+    const price = parseFloat(document.getElementById('f-price').value)||0;
+    if(editId){
+      const idx = state.parts.findIndex(x=>x.id===editId);
+      state.parts[idx] = {...state.parts[idx], name, model, qty, price};
+    } else {
+      state.parts.push({id:'p'+Date.now(), name, model, qty, price});
+    }
+    saveState(state); return true;
+  });
+}
+
+function renderParts(){
+  const tbody = document.querySelector('#parts-table tbody'); tbody.innerHTML='';
+  state.parts.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.model)}</td><td>${p.qty}</td><td>₹${p.price}</td>
+      <td class="actions"><button class="btn ghost" data-edit="${p.id}">Edit</button><button class="btn" data-del="${p.id}">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', e=>openPartForm(b.dataset.edit)));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    if(confirm('Delete this part?')){ state.parts = state.parts.filter(x=>x.id!==b.dataset.del); saveState(state); renderAll(); }
+  }));
+}
+
+/* Jobs */
+function openJobForm(editId){
+  const j = editId ? state.jobs.find(x=>x.id===editId) : {title:'', customerId:'', partId:'', status:'Open', note:''};
+  const customerOptions = state.customers.map(c=>`<option value="${c.id}" ${c.id===j.customerId?'selected':''}>${escapeHtml(c.name)}</option>`).join('');
+  const partsOptions = state.parts.map(p=>`<option value="${p.id}" ${p.id===j.partId?'selected':''}>${escapeHtml(p.name)} (${escapeHtml(p.model)})</option>`).join('');
+  openModal(editId?'Edit Job':'New Job', `
+    <div><label class="small">Title</label><div><input id="f-title" value="${escapeHtml(j.title)}"></div></div>
+    <div class="form-row"><div><label class="small">Customer</label><select id="f-cust"><option value="">--select--</option>${customerOptions}</select></div>
+      <div><label class="small">Part</label><select id="f-part"><option value="">--none--</option>${partsOptions}</select></div></div>
+    <div class="form-row"><div><label class="small">Status</label><select id="f-status"><option>Open</option><option>In Progress</option><option>Done</option></select></div></div>
+    <div><label class="small">Note</label><div><textarea id="f-note">${escapeHtml(j.note)}</textarea></div></div>
+  `, ()=>{
+    const title = document.getElementById('f-title').value.trim();
+    if(!title){ alert('Title required'); return false; }
+    const customerId = document.getElementById('f-cust').value;
+    const partId = document.getElementById('f-part').value;
+    const status = document.getElementById('f-status').value;
+    const note = document.getElementById('f-note').value;
+    if(editId){
+      const idx = state.jobs.findIndex(x=>x.id===editId);
+      state.jobs[idx] = {...state.jobs[idx], title, customerId, partId, status, note};
+    } else {
+      state.jobs.push({id:'j'+Date.now(), title, customerId, partId, status, note, created:Date.now()});
+    }
+    saveState(state); return true;
+  });
+}
+
+function renderJobs(){
+  const tbody = document.querySelector('#jobs-table tbody'); tbody.innerHTML='';
+  state.jobs.slice().reverse().forEach(j=>{
+    const cust = state.customers.find(c=>c.id===j.customerId);
+    const part = state.parts.find(p=>p.id===j.partId);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(j.title)}</td><td>${escapeHtml(cust?cust.name:'-')}</td><td>${escapeHtml(part?part.name:'-')}</td><td>${escapeHtml(j.status)}</td>
+      <td class="actions"><button class="btn ghost" data-edit="${j.id}">Edit</button><button class="btn" data-del="${j.id}">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', e=>openJobForm(b.dataset.edit)));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    if(confirm('Delete this job?')){ state.jobs = state.jobs.filter(x=>x.id!==b.dataset.del); saveState(state); renderAll(); }
+  }));
+
+  // recent jobs on dashboard
+  const rtbody = document.querySelector('#recent-jobs tbody'); rtbody.innerHTML='';
+  state.jobs.slice().reverse().slice(0,6).forEach(j=>{
+    const cust = state.customers.find(c=>c.id===j.customerId);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(j.title)}</td><td>${escapeHtml(cust?cust.name:'-')}</td><td>${escapeHtml(j.status)}</td>
+      <td><button class="btn ghost" data-edit="${j.id}">Edit</button></td>`;
+    rtbody.appendChild(tr);
+  });
+  rtbody.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', e=>openJobForm(b.dataset.edit)));
+}
+
+/* Ledger */
+function openLedgerForm(editId){
+  const L = editId ? state.ledger.find(x=>x.id===editId) : {date:new Date().toISOString().slice(0,10), type:'Income', amount:0, note:''};
+  openModal(editId?'Edit Entry':'Add Ledger Entry', `
+    <div class="form-row"><div><label class="small">Date</label><input id="f-date" type="date" value="${L.date}"></div>
+    <div><label class="small">Type</label><select id="f-type"><option>Income</option><option>Expense</option></select></div></div>
+    <div><label class="small">Amount (₹)</label><div><input id="f-amount" type="number" min="0" value="${L.amount}"></div></div>
+    <div><label class="small">Note</label><div><input id="f-note" value="${escapeHtml(L.note)}"></div></div>
+  `, ()=>{
+    const date = document.getElementById('f-date').value;
+    const type = document.getElementById('f-type').value;
+    const amount = parseFloat(document.getElementById('f-amount').value)||0;
+    const note = document.getElementById('f-note').value;
+    if(editId){
+      const idx = state.ledger.findIndex(x=>x.id===editId);
+      state.ledger[idx] = {...state.ledger[idx], date, type, amount, note};
+    } else {
+      state.ledger.push({id:'l'+Date.now(), date, type, amount, note});
+    }
+    saveState(state); return true;
+  });
+}
+
+function renderLedger(){
+  const tbody = document.querySelector('#ledger-table tbody'); tbody.innerHTML='';
+  state.ledger.slice().reverse().forEach(e=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(e.date)}</td><td>${escapeHtml(e.type)}</td><td>₹${e.amount}</td><td>${escapeHtml(e.note||'')}</td>
+      <td class="actions"><button class="btn ghost" data-edit="${e.id}">Edit</button><button class="btn" data-del="${e.id}">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', e=>openLedgerForm(b.dataset.edit)));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    if(confirm('Delete entry?')){ state.ledger = state.ledger.filter(x=>x.id!==b.dataset.del); saveState(state); renderAll(); }
+  }));
+}
+
+/* Dashboard stats */
+function renderStats(){
+  document.getElementById('stat-customers').textContent = state.customers.length;
+  document.getElementById('stat-jobs').textContent = state.jobs.filter(j=>j.status!=='Done').length;
+  const totalParts = state.parts.reduce((s,p)=>s+p.qty,0);
+  document.getElementById('stat-parts').textContent = totalParts;
+  const balance = state.ledger.reduce((s,l)=> s + (l.type==='Income'?l.amount:-l.amount), 0);
+  document.getElementById('stat-ledger').textContent = '₹'+balance;
+}
+
+/* Export CSV (ledger) */
+document.getElementById('export-ledger').addEventListener('click', ()=>{
+  if(state.ledger.length===0){ alert('No ledger entries to export'); return; }
+  const rows = [['Date','Type','Amount','Note'], ...state.ledger.map(l=>[l.date,l.type,l.amount,l.note||''])];
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='ledger.csv'; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+});
+
+/* Render everything */
+function renderAll(){
+  saveState(state);
+  renderStats(); renderCustomers(); renderParts(); renderJobs(); renderLedger();
+}
+
+/* small util */
+function escapeHtml(s=''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+
+/* init */
+renderAll();
+
+/* Close sidebar when clicking outside on mobile */
+document.addEventListener('click', e=>{
+  if(window.innerWidth <= 880 && !document.getElementById('sidebar').contains(e.target) && !document.getElementById('hamb').contains(e.target)){
+    toggleSidebar(false);
+  }
+});
+
+/* small tip: click logo to reset demo data (for testing) */
+document.querySelector('.logo').addEventListener('dblclick', ()=>{
+  if(confirm('Reset demo data?')){ state = structuredClone(defaultState); saveState(state); renderAll(); alert('Reset done'); }
+});
+
+/* initial view */
+showView('dashboard');
+</script>
+</body>
+</html>
